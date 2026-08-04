@@ -2,25 +2,27 @@ import os, json, urllib.request
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 OR_KEY = os.environ.get("OR_KEY", "")
-OR_URL = "https://openrouter.ai/api/v1"
 PORT = int(os.environ.get("PORT", 10000))
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length) if length else b"{}"
-        auth = self.headers.get("Authorization", "")
-        key = auth if auth else f"Bearer {OR_KEY}"
-        headers = {"Content-Type": "application/json", "Authorization": key, "HTTP-Referer": "https://clawbot.hk"}
         try:
-            data = json.loads(body)
-            req = urllib.request.Request(OR_URL + "/chat/completions", json.dumps(data).encode(), headers)
-            resp = urllib.request.urlopen(req, timeout=60)
-            self.send_response(resp.status)
+            from curl_cffi import requests as cffi
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {OR_KEY}",
+                "HTTP-Referer": "https://clawbot.hk",
+                "X-Title": "Clawbot",
+            }
+            r = cffi.post("https://openrouter.ai/api/v1/chat/completions",
+                data=body, headers=headers, impersonate="chrome120", timeout=60)
+            self.send_response(r.status_code)
             self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
-            self.wfile.write(resp.read())
+            self.wfile.write(r.content)
         except Exception as e:
             self.send_response(502)
             self.send_header("Content-Type", "application/json")
