@@ -14,7 +14,7 @@ class Handler(BaseHTTPRequestHandler):
         headers = {"Content-Type": "application/json", "Authorization": key, "HTTP-Referer": "https://clawbot.hk"}
         try:
             data = json.loads(body)
-            req = urllib.request.Request(OR_URL + self.path, json.dumps(data).encode(), headers)
+            req = urllib.request.Request(OR_URL + "/chat/completions", json.dumps(data).encode(), headers)
             resp = urllib.request.urlopen(req, timeout=60)
             self.send_response(resp.status)
             self.send_header("Content-Type", "application/json")
@@ -31,7 +31,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200); self.end_headers()
             self.wfile.write(b"OK")
             return
-        self.do_POST()
     def log_message(self, *a): pass
 
 HTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
